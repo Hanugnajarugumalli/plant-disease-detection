@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login - Plant Doctor</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS';
+            display: flex;
+            height: 10vh;
+            margin: 0;
+        }
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        input {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-top: 0.5rem;
+        }
+        button {
+            width: 30%;
+            padding: 1rem;
+            color: white;
+            background-color: #606060;
+            border: none;
+            cursor: pointer;
+        }
+        .flash-message {
+            color: red;
+            margin-bottom: 1rem;
+        }
+        .register-link {
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h2>Login</h2>
+        <form method="POST">
+            <div class="form-group">
+                <label>Username:</label>
+                <input type="text" name="username" required>
+            </div>
+            <div class="form-group">
+                <label>Password:</label>
+                <input type="password" name="password" required>
+            </div>
+            <button type="submit">Login</button>
+            <button type="submit">submit</button>
+        </form>
+
+    </div>
+</body>
+</html>

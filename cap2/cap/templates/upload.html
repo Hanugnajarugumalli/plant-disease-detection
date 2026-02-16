@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Plant Disease Detection</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', cursive;
+            background: #e0f7fa;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        .district-select {
+            margin-right: auto;
+            margin-left: 20px;
+        }
+        .upload-form {
+            margin-bottom: 2rem;
+            padding: 2rem;
+            border: 2px dashed #4CAF50;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .result-section {
+            background: #f8f9fa;
+            padding: 2rem;
+            border-radius: 10px;
+            margin-top: 2rem;
+        }
+        .result-item {
+            margin-bottom: 1.5rem;
+        }
+        .result-title {
+            color: #2c3e50;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+        .logout-btn {
+            padding: 0.5rem 1rem;
+            background: #dc3545;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+        .upload-btn {
+            padding: 1rem 2rem;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        ul {
+            list-style-type: none;
+            padding: 0;
+        }
+        li {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #eee;
+        }
+        li:last-child {
+            border-bottom: none;
+        }
+        .location-btn {
+            padding: 0.5rem 1rem;
+            background: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-right: 1rem;
+        }
+        .location-btn:hover {
+            background: #1976D2;
+        }
+        #district-precautions-list {
+            list-style-type: none;
+            padding: 0;
+        }
+        #district-precautions-list li {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #eee;
+        }
+        #district-precautions-list li:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>🌿 Plant Disease Detective</h2>
+            <select class="district-select" id="district" required>
+                <option value="">Select District</option>
+                <option value="anantapur">Anantapur</option>
+                <option value="chittoor">Chittoor</option>
+                <option value="east_godavari">East Godavari</option>
+                <option value="guntur">Guntur</option>
+                <option value="kadapa">Kadapa</option>
+                <option value="krishna">Krishna</option>
+                <option value="kurnool">Kurnool</option>
+                <option value="nellore">Nellore</option>
+                <option value="prakasam">Prakasam</option>
+                <option value="srikakulam">Srikakulam</option>
+                <option value="visakhapatnam">Visakhapatnam</option>
+                <option value="vizianagaram">Vizianagaram</option>
+                <option value="west_godavari">West Godavari</option>
+            </select>
+            <button id="getLocationBtn" class="location-btn">📍 Use My Location</button>
+            <a href="{{ url_for('logout') }}" class="logout-btn">Logout</a>
+        </div>
+
+        <div class="upload-form">
+            <h3>Upload your plant image!</h3>
+            <form method="POST" enctype="multipart/form-data" id="uploadForm">
+                <input type="file" name="file" accept=".png,.jpg,.jpeg,.JPG" required>
+                <input type="hidden" name="filepath" id="filepath">
+                <input type="hidden" name="selected_district" id="selected_district">
+                <button type="submit" class="upload-btn">Upload and Analyze</button>
+            </form>
+        </div>
+
+        {% if result %}
+        <div class="result-section">
+            <div class="result-item">
+                <div class="result-title">🔍 Detected Disease:</div>
+                <div>{{ result.disease_class }}</div>
+            </div>
+
+            <div class="result-item">
+                <div class="result-title">⚠️ General Precautions:</div>
+                <ul>
+                    {% for precaution in result.info.precautions %}
+                        <li>{{ precaution }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <div class="result-item" id="district-precautions">
+                <div class="result-title">🌱 District-Specific Precautions:</div>
+                <ul id="district-precautions-list">
+                    <!-- District precautions will be populated here -->
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        document.getElementById('uploadForm').addEventListener('submit', function() {
+            const districtSelect = document.getElementById('district');
+            if (!districtSelect.value) {
+                alert('Please select a district before uploading.');
+                event.preventDefault();
+                return;
+            }
+            document.getElementById('selected_district').value = districtSelect.value;
+            sessionStorage.setItem('district', districtSelect.value);
+        });
+
+        document.getElementById('getLocationBtn').addEventListener('click', function() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        
+                        // Send location to server
+                        fetch('/get_location', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                latitude: lat,
+                                longitude: lng
+                            })
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.district) {
+                                // Set the district in the dropdown
+                                const districtSelect = document.getElementById('district');
+                                districtSelect.value = data.district;
+                                
+                                // Update district precautions
+                                const precautionsList = document.getElementById('district-precautions-list');
+                                if (precautionsList) {
+                                    precautionsList.innerHTML = '';
+                                    data.precautions.forEach(precaution => {
+                                        const li = document.createElement('li');
+                                        li.textContent = precaution;
+                                        precautionsList.appendChild(li);
+                                    });
+                                }
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            alert('Error getting location-based district information');
+                        });
+                    },
+                    function(error) {
+                        alert('Error getting your location. Please select district manually.');
+                    }
+                );
+            } else {
+                alert('Geolocation is not supported by your browser. Please select district manually.');
+            }
+        });
+
+        // Update district precautions when district is manually selected
+        document.getElementById('district').addEventListener('change', function() {
+            const selectedDistrict = this.value;
+            if (selectedDistrict) {
+                fetch('/get_location', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        district: selectedDistrict
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.precautions) {
+                        const precautionsList = document.getElementById('district-precautions-list');
+                        if (precautionsList) {
+                            precautionsList.innerHTML = '';
+                            data.precautions.forEach(precaution => {
+                                const li = document.createElement('li');
+                                li.textContent = precaution;
+                                precautionsList.appendChild(li);
+                            });
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                });
+            }
+        });
+
+        window.onload = function() {
+            sessionStorage.removeItem('district');
+        };
+    </script>
+</body>
+</html>
